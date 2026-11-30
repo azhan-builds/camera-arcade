@@ -59,3 +59,15 @@ button{
     pointer-events: none;
     z-index: 10;
 }
+
+#aura-game{
+    position:fixed;
+    top:0;
+    left:0;
+    height:100%;
+    z-index:2;
+    width:100%;
+    color:white;
+    text-align: center;
+    padding-top:50px;
+}

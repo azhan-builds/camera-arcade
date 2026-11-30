@@ -25,7 +25,19 @@ hands.onResults(function(results){
         let y = finger.y *window.innerHeight;
         document.getElementById("cursor").style.left = x+"px";
         document.getElementById("cursor").style.top = y+"px";
+        let thumb = hand[4];
+        let index= hand[8];
+        let distance = Math.hypot(thumb.x-index.x, thumb.y-index.y);
+        if (distance<0.05 && !pinching){
+            pinching = true;
+            document.getElementById("play-button").click();
+            console.log("pinch");
+        }
+        if (distance > 0.08) {
+            pinching = false;
+        }
     }
+    
     
 });
 
@@ -34,3 +46,8 @@ async function detectHand(){
     requestAnimationFrame(detectHand);
 }
 camera.onloadeddata = function() {detectHand();}
+
+document.getElementById("play-button").addEventListener("click", function(){
+    document.getElementById("home").style.display = "none";
+    document.getElementById("aura-game").style.display = "block";
+});
