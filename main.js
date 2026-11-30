@@ -28,10 +28,14 @@ hands.onResults(function(results){
         let thumb = hand[4];
         let index= hand[8];
         let distance = Math.hypot(thumb.x-index.x, thumb.y-index.y);
+
         if (distance<0.05 && !pinching){
             pinching = true;
-            document.getElementById("play-button").click();
-            console.log("pinch");
+            let card = document.querySelector(".game-card");
+            let bounds = card.getBoundingClientRect();
+            if (x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom) {
+                document.getElementById("play-button").click();
+            }
         }
         if (distance > 0.08) {
             pinching = false;
