@@ -57,8 +57,12 @@ hands.onResults(function(results){
         let thumb = hand[4];
         let index= hand[8];
         let distance = Math.hypot(thumb.x-index.x, thumb.y-index.y);
+        let wrise = hand[0];
+        let palm = hand[9];
+        let handSize = Math.hypot(wrist.x - palm.x, wrist.y-palm.y);
+        let pinchAmount =  distance/handSize;
 
-        if (distance < 0.05 && !pinching){
+        if (pinchAmount < 0.3 && !pinching){
             pinching = true;
             let clickedButton= false;
             let buttons = document.querySelectorAll("button");
@@ -76,7 +80,7 @@ hands.onResults(function(results){
             }
         }
 
-        if (distance > 0.08 && pinching){
+        if (pinchAmount > 0.45 && pinching){
             pinching = false;
             stopnote();
             document.getElementById("sound-visual").style.transform = "scale(1)";
