@@ -1,5 +1,7 @@
 let audio;
 let oscillator;
+let filter;
+let gain;
 
 let camera = document.getElementById("camera");
 navigator.mediaDevices.getUserMedia({video:true})
@@ -27,7 +29,14 @@ function startNote(){
     }
     oscillator = audio.createOscillator();
     oscillator.type = "sine";
-    oscillator.connect(audio.destination);
+    filter = audio.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 2500;
+    gain = audio.createGain();
+    gain.gain.value = 0.15;
+    oscillator.connect(filter);
+    filter.connect(gain);
+    gain.connect(audio.destination);
     oscillator.start();
 }
 
