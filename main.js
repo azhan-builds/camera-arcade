@@ -1,3 +1,6 @@
+let audio;
+let oscillator;
+
 let camera = document.getElementById("camera");
 navigator.mediaDevices.getUserMedia({video:true})
 .then(function(stream){camera.srcObject=stream;})
@@ -17,6 +20,23 @@ hands.setOptions({
     minTrackingConfidence:0.7
 });
 let pinching = false;
+
+function startNote(){
+    if (!audio || oscillator){
+        return;
+    }
+    oscillator = audio.createOscillator();
+    oscillator.type = "sine";
+    oscillator.connect(audio.destination);
+    oscillator.start();
+}
+
+function stopnote(){
+    if (oscillator){
+        oscillator.stop();
+        oscillator = null;
+    }
+}
 hands.onResults(function(results){
     if (results.multiHandLandmarks.length >0){
         let hand= results.multiHandLandmarks[0];
@@ -29,20 +49,46 @@ hands.onResults(function(results){
         let index= hand[8];
         let distance = Math.hypot(thumb.x-index.x, thumb.y-index.y);
 
-        if (distance<0.05 && !pinching){
+        if (distance < 0.05 && !pinching){
             pinching = true;
-            let card = document.querySelector(".game-card");
-            let bounds = card.getBoundingClientRect();
-            if (x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom) {
-                document.getElementById("play-button").click();
+            let clickedButton= false;
+            let buttons = document.querySelectorAll("button");
+            buttons.forEach(function(button){
+                let bounds = button.getBoundingClientRect();
+                let padding = 40;
+                if (x >= bounds.left -padding && x<=bounds.right + padding && y>= bounds.top - padding && y<= bounds.bottom +padding && bounds.width>0 && bounds.height > 0){
+                    button.click();
+                    clickedButton = true;
+                }
+            });
+            let game = document.getElementById("aura-game");
+            if (!clickedButton && game.style.display !== "none"){
+                startNote();
             }
         }
-        if (distance > 0.08) {
+
+        if (distance > 0.08 && pinching){
             pinching = false;
+            stopnote();
+            document.getElementById("sound-visual").style.transform = "scale(1)";
+            let visual = document.getElementById("sound-visual");
+            visual.style.boxShadow = "0 0 20px rgba(120, 200, 255, 0.3)";
+            visual.style.background = "rgba(120, 200, 255, 0.25)";
         }
+        if (pinching && oscillator && audio){
+            let frequency = 220 + (1-finger.y) * 660;
+            oscillator.frequency.setTargetAtTime(frequency, audio.currentTime, 0.05);
+            let visual = document.getElementById("sound-visual");
+            let size = 1+(frequency - 220)/880;
+            visual.style.transform = "scale(" + size + ")";
+            let glow = 20 + (frequency - 220) / 660 * 50;
+            let hue = 190 - (frequency - 220)/ 660 * 100;
+            visual.style.boxShadow = "0 0 " + glow + "px hsl(" + hue+ ", 100%, 65%)";
+            visual.style.background = "hsla(" + hue+ ", 100%, 65%, 0.25)";
+        }
+        
+    
     }
-    
-    
 });
 
 async function detectHand(){
@@ -54,4 +100,15 @@ camera.onloadeddata = function() {detectHand();}
 document.getElementById("play-button").addEventListener("click", function(){
     document.getElementById("home").style.display = "none";
     document.getElementById("aura-game").style.display = "block";
+});
+
+document.getElementById("back-button").addEventListener("click", function(){
+    document.getElementById("aura-game").style.display = "none";
+    document.getElementById("home").style.display = "flex";
+});
+
+document.getElementById("sound-button").addEventListener("click", function(){
+    audio= new AudioContext();
+    audio.resume();
+    document.getElementById("note-name").textContent = "sound is ready"
 });
