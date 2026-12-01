@@ -117,7 +117,9 @@ document.getElementById("back-button").addEventListener("click", function(){
 });
 
 document.getElementById("sound-button").addEventListener("click", function(){
-    audio= new AudioContext();
+    if (!audio){
+        audio= new AudioContext();
+    }
     audio.resume();
-    document.getElementById("note-name").textContent = "sound is ready"
+    document.getElementById("note-name").textContent = "sound is ready";
 });
