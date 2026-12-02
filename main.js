@@ -2,6 +2,18 @@ let audio;
 let oscillator;
 let filter;
 let gain;
+let notes = [
+    {name: "C4", freq: 261.63},
+    {name : "D4", freq: 293.66},
+    {name: "E4", freq: 329.63},
+    {name: "G4", freq: 392.00},
+    {name: "A4", freq: 440.00},
+    {name: "C5", freq: 523.25},
+    {name: "D5", freq: 587.33},
+    {name: "E5", freq: 659.25},
+    {name: "G5", freq: 783.99},
+    {name: "A5", freq:880},
+]
 
 let camera = document.getElementById("camera");
 navigator.mediaDevices.getUserMedia({video:true})
@@ -91,15 +103,21 @@ hands.onResults(function(results){
             visual.style.background = "rgba(120, 200, 255, 0.25)";
         }
         if (pinching && oscillator && audio){
-            let frequency = 220 + (1-finger.y) * 660;
-            oscillator.frequency.setTargetAtTime(frequency, audio.currentTime, 0.05);
+            let height = 1-finger.y;
+            let noteIndex = Math.floor(height*notes.length);
+            if (noteIndex <0) noteIndex = 0;
+            if (noteIndex> notes.length - 1) noteIndex = notes.length - 1;
+            let note = notes[noteIndex];
+            oscillator.frequency.setTargetAtTime(note.freq, audio.currentTime, 0.02);
+            document.getElementById("note-name").textContent = note.name;
+            let amount= noteIndex / (notes.length - 1);
             let visual = document.getElementById("sound-visual");
-            let size = 1+(frequency - 220)/880;
+            let size = 1 + amount * 0.75;
+            let glow = 20 + amount *50;
+            let hue = 190 - amount * 100;
             visual.style.transform = "scale(" + size + ")";
-            let glow = 20 + (frequency - 220) / 660 * 50;
-            let hue = 190 - (frequency - 220)/ 660 * 100;
-            visual.style.boxShadow = "0 0 " + glow + "px hsl(" + hue+ ", 100%, 65%)";
-            visual.style.background = "hsla(" + hue+ ", 100%, 65%, 0.25)";
+            visual.style.boxShadow = "0 0 " + glow + "px hsl(" + hue + ", 100%, 65%";
+            visual.style.background = "hsla("+ hue + ", 100%, 65%, 0.25)";
         }
         
     
