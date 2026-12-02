@@ -1,5 +1,6 @@
 let audio;
 let oscillator;
+let oscillator2;
 let filter;
 let gain;
 let notes = [
@@ -40,24 +41,31 @@ function startNote(){
         return;
     }
     oscillator = audio.createOscillator();
-    oscillator.type = "sine";
+    oscillator.type = "triangle"
+    oscillator2 = audio.createOscillator();
+    oscillator2.type = "sawtooth";
+    oscillator.detune.value = 8;
     filter = audio.createBiquadFilter();
     filter.type = "lowpass";
-    filter.frequency.value = 2500;
+    filter.frequency.value=1200;
     gain = audio.createGain();
-    gain.gain.value = 0;
-    gain.gain.setTargetAtTime(0.15, audio.currentTime, 0.02);
+    gain.gain.value =0;
+    gain.gain.setTargetAtTime(0.15, audio.currentTime, 0.01);
     oscillator.connect(filter);
+    oscillator2.connect(filter);
     filter.connect(gain);
     gain.connect(audio.destination);
     oscillator.start();
+    oscillator2.start();
 }
 
 function stopnote(){
     if (oscillator){
         gain.gain.setTargetAtTime(0, audio.currentTime, 0.05);
         oscillator.stop(audio.currentTime + 0.3);
-        oscillator =null;
+        oscillator2.stop(audio.currentTime + 0.3);
+        oscillator= null;
+        oscillator2 = null;
     }
 }
 hands.onResults(function(results){
@@ -109,6 +117,7 @@ hands.onResults(function(results){
             if (noteIndex> notes.length - 1) noteIndex = notes.length - 1;
             let note = notes[noteIndex];
             oscillator.frequency.setTargetAtTime(note.freq, audio.currentTime, 0.02);
+            oscillator2.frequency.setTargetAtTime(note.freq, audio.currentTime, 0.02);
             document.getElementById("note-name").textContent = note.name;
             let amount= noteIndex / (notes.length - 1);
             let visual = document.getElementById("sound-visual");
