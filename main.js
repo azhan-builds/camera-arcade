@@ -33,7 +33,8 @@ function startNote(){
     filter.type = "lowpass";
     filter.frequency.value = 2500;
     gain = audio.createGain();
-    gain.gain.value = 0.15;
+    gain.gain.value = 0;
+    gain.gain.setTargetAtTime(0.15, audio.currentTime, 0.02);
     oscillator.connect(filter);
     filter.connect(gain);
     gain.connect(audio.destination);
@@ -42,8 +43,9 @@ function startNote(){
 
 function stopnote(){
     if (oscillator){
-        oscillator.stop();
-        oscillator = null;
+        gain.gain.setTargetAtTime(0, audio.currentTime, 0.05);
+        oscillator.stop(audio.currentTime + 0.3);
+        oscillator =null;
     }
 }
 hands.onResults(function(results){
@@ -57,7 +59,7 @@ hands.onResults(function(results){
         let thumb = hand[4];
         let index= hand[8];
         let distance = Math.hypot(thumb.x-index.x, thumb.y-index.y);
-        let wrise = hand[0];
+        let wrist = hand[0];
         let palm = hand[9];
         let handSize = Math.hypot(wrist.x - palm.x, wrist.y-palm.y);
         let pinchAmount =  distance/handSize;
