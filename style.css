@@ -58,6 +58,7 @@ button{
     left:0;
     pointer-events: none;
     z-index: 10;
+    transform:translate(-50%, -50%);
 }
 
 #aura-game{
@@ -106,4 +107,12 @@ button{
 @keyframes orbit{
     from{transform: rotateX(65deg) rotateZ(0deg);}
     to {transform: rotateX(65deg) rotateZ(360deg);}
+}
+
+#trail{
+    position:fixed;
+    pointer-events: none;
+    z-index: 5;
+    top: 0;
+    left: 0;
 }

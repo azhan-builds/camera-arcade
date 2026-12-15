@@ -15,6 +15,16 @@ let notes = [
     {name: "G5", freq: 783.99},
     {name: "A5", freq:880},
 ]
+let trail= document.getElementById("trail");
+let ctx = trail.getContext("2d");
+let points = [];
+let trailHue =190;
+function sizeTrail(){
+    trail.width =window.innerWidth;
+    trail.height = window.innerHeight;
+}
+sizeTrail();
+window.addEventListener("resize", sizeTrail);
 
 let camera = document.getElementById("camera");
 navigator.mediaDevices.getUserMedia({video:true})
@@ -69,13 +79,14 @@ function stopnote(){
     }
 }
 hands.onResults(function(results){
-    if (results.multiHandLandmarks.length >0){
+    if (results.multiHandLandmarks && results.multiHandLandmarks.length>0){
         let hand= results.multiHandLandmarks[0];
         let finger = hand[8];
         let x = (1-finger.x) * window.innerWidth;
         let y = finger.y *window.innerHeight;
         document.getElementById("cursor").style.left = x+"px";
         document.getElementById("cursor").style.top = y+"px";
+        points.push({x:x, y:y, life:1});
         let thumb = hand[4];
         let index= hand[8];
         let distance = Math.hypot(thumb.x-index.x, thumb.y-index.y);
@@ -109,6 +120,7 @@ hands.onResults(function(results){
             let visual = document.getElementById("sound-visual");
             visual.style.boxShadow = "0 0 20px rgba(120, 200, 255, 0.3)";
             visual.style.background = "rgba(120, 200, 255, 0.25)";
+            visual.style.filter = "brightness(1)";
         }
         if (pinching && oscillator && audio){
             let height = 1-finger.y;
@@ -118,18 +130,29 @@ hands.onResults(function(results){
             let note = notes[noteIndex];
             oscillator.frequency.setTargetAtTime(note.freq, audio.currentTime, 0.02);
             oscillator2.frequency.setTargetAtTime(note.freq, audio.currentTime, 0.02);
+            let side = 1-finger.x;
+            let brightness = 400 + side * 3600;
+            filter.frequency.setTargetAtTime(brightness, audio.currentTime, 0.05);
             document.getElementById("note-name").textContent = note.name;
             let amount= noteIndex / (notes.length - 1);
             let visual = document.getElementById("sound-visual");
             let size = 1 + amount * 0.75;
             let glow = 20 + amount *50;
             let hue = 190 - amount * 100;
+            trailHue=hue;
             visual.style.transform = "scale(" + size + ")";
             visual.style.boxShadow = "0 0 " + glow + "px hsl(" + hue + ", 100%, 65%";
             visual.style.background = "hsla("+ hue + ", 100%, 65%, 0.25)";
+            visual.style.filter = "brightness("+ (0.6 + side * 0.8) + ")";
         }
         
     
+    }
+    else{
+        if(pinching){
+            pinching=false;
+            stopnote();
+        }
     }
 });
 
@@ -156,3 +179,27 @@ document.getElementById("sound-button").addEventListener("click", function(){
     audio.resume();
     document.getElementById("note-name").textContent = "sound is ready";
 });
+
+
+function drawTrail(){
+    ctx.clearRect(0,0,trail.width, trail.height);
+    for (let i=0; i<points.length; i++){
+        points[i].life -= 0.04;
+    }
+    points= points.filter(function(p){return p.life>0;});
+    for (let i=1; i<points.length; i++){
+        let a= points[i-1];
+        let b=points[i];
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.lineWidth= 14*b.life;
+        ctx.lineCap= "round";
+        ctx.strokeStyle = "hsla("+ trailHue+ ", 100%, 65%, "+ b.life + ")";
+        ctx.shadowBlur= 20;
+        ctx.shadowColor= "hsl(" +trailHue + ", 100%, 65%)";
+        ctx.stroke();
+    }
+    requestAnimationFrame(drawTrail);
+}
+drawTrail();
