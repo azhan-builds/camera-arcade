@@ -26,6 +26,36 @@ function sizeTrail(){
 sizeTrail();
 window.addEventListener("resize", sizeTrail);
 
+let song= new Audio();
+let songSource;
+let bass;
+let songFilter;
+let songGain;
+
+function setupSong(){
+    if (!audio){
+        audio= new AudioContext();
+    }
+    audio.resume();
+    if (songSource){
+        return;
+    }
+    songSource= audio.createMediaElementSource(song);
+    bass= audio.createBiquadFilter();
+    bass.type= "lowshelf";
+    bass.frequency.value= 200;
+    bass.gain.value= 0;
+    songFilter = audio.createBiquadFilter();
+    songFilter.type = "lowpass";
+    songFilter.frequency.value =20000;
+    songGain = audio.createGain();
+    songGain.gain.value =1;
+    songSource.connect(bass);
+    bass.connect(songFilter);
+    songFilter.connect(songGain);
+    songGain.connect(audio.destination);
+}
+
 let camera = document.getElementById("camera");
 navigator.mediaDevices.getUserMedia({video:true})
 .then(function(stream){camera.srcObject=stream;})
@@ -94,8 +124,14 @@ hands.onResults(function(results){
         let palm = hand[9];
         let handSize = Math.hypot(wrist.x - palm.x, wrist.y-palm.y);
         let pinchAmount =  distance/handSize;
+        let others= [hand[12], hand[16], hand[20]];
+        let othersTotal= 0;
+        for (let i=0; i<others.length; i++){
+            othersTotal += Math.hypot(others[i].x -palm.x, others[i].y -palm.y);
+        }
+        let othersOpen = (othersTotal/others.length)/handSize;
 
-        if (pinchAmount < 0.3 && !pinching){
+        if (pinchAmount < 0.3 && othersOpen>0.6 && !pinching){
             pinching = true;
             let clickedButton= false;
             let buttons = document.querySelectorAll("button");
@@ -111,6 +147,17 @@ hands.onResults(function(results){
             if (!clickedButton && game.style.display !== "none"){
                 startNote();
             }
+
+            let mix= document.getElementById("mix-game");
+            if (!clickedButton && mix.style.display !== "none" && song.src){
+                if (song.paused){
+                    song.play();
+                    document.getElementById("mix-status").textContent= "playing";
+                } else{
+                    song.pause();
+                    document.getElementById("mix-status").textContent= "Paused";
+                }
+            }
         }
 
         if (pinchAmount > 0.45 && pinching){
@@ -121,6 +168,28 @@ hands.onResults(function(results){
             visual.style.boxShadow = "0 0 20px rgba(120, 200, 255, 0.3)";
             visual.style.background = "rgba(120, 200, 255, 0.25)";
             visual.style.filter = "brightness(1)";
+        }
+
+        let mixScreen = document.getElementById("mix-game");
+        if (mixScreen.style.display !== "none" && songSource){
+            let tips = [hand[8], hand[12], hand[16], hand[20]];
+            let total= 0;
+            for (let i=0; i<tips.length; i++){
+                total += Math.hypot(tips[i].x-palm.x, tips[i].y-palm.y);
+            }
+            let openness = (total/tips.length)/handSize;
+            let volume= (openness-0.4)/0.5;
+            if (volume<0) volume=0;
+            if (volume>1) volume=1;
+            songGain.gain.setTargetAtTime(volume, audio.currentTime, 0.1);
+            let up=1-palm.y;
+            let bassAmount= -10+ up*25;
+            bass.gain.setTargetAtTime(bassAmount, audio.currentTime, 0.1);
+            let mixVisual= document.getElementById("mix-visual");
+            mixVisual.style.transform="scale(" + (0.7 + volume*0.6) + ")";
+            if (!song.paused){
+                document.getElementById("mix-status").textContent = "Volume "+ Math.round(volume*100) + "%  Bass " + Math.round(bassAmount);
+            }
         }
         if (pinching && oscillator && audio){
             let height = 1-finger.y;
@@ -180,6 +249,31 @@ document.getElementById("sound-button").addEventListener("click", function(){
     document.getElementById("note-name").textContent = "sound is ready";
 });
 
+document.getElementById("mix-button").addEventListener("click", function(){
+    document.getElementById("home").style.display ="none";
+    document.getElementById("mix-game").style.display = "block";
+});
+
+document.getElementById("mix-back-button").addEventListener("click", function(){
+    song.pause();
+    document.getElementById("mix-game").style.display ="none";
+    document.getElementById("home").style.display ="flex";
+});
+
+document.getElementById("import-button").addEventListener("click", function(){
+    setupSong();
+    document.getElementById("song-file").click();
+});
+
+document.getElementById("song-file").addEventListener("change", function(){
+    let file= this.files[0];
+    if (!file){
+        return
+    }
+    song.src=URL.createObjectURL(file);
+    document.getElementById("song-name").textContent= file.name;
+    document.getElementById("mix-status").textContent = "Pinch to play";
+});
 
 function drawTrail(){
     ctx.clearRect(0,0,trail.width, trail.height);

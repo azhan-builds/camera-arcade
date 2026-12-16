@@ -14,6 +14,12 @@
                 <p>Gesture controlled music</p>
                 <button id="play-button">Play</button>
             </div>
+            <div class="game-card">
+                <h2>Mix</h2>
+                <p>Remix any song with your hands</p>
+                <button id="mix-button">Play</button>
+            </div>
+            
             
         </div>
 
@@ -24,6 +30,15 @@
             <p id="note-name">Ready</p>
             <button id="sound-button">Enable sound</button>
             <button id="back-button">Back</button>
+        </div>
+        <div id="mix-game" style="display:none">
+            <h1>MIX</h1>
+            <p id="song-name">No song loaded</p>
+            <div id="mix-visual"></div>
+            <p id="mix-status">Click Import to pick a song</p>
+            <input type="file" id="song-file" accept="audio/*" style="display:none">
+            <button id="import-button">Import song</button>
+            <button id="mix-back-button">Back</button>
         </div>
         <canvas id="trail"></canvas>
         <div id="cursor"></div>
