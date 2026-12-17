@@ -27,6 +27,9 @@ sizeTrail();
 window.addEventListener("resize", sizeTrail);
 
 let song= new Audio();
+song.preservesPitch = false;
+let targetRate= 1;
+let pinchStart= 0;
 let songSource;
 let bass;
 let songFilter;
@@ -48,6 +51,7 @@ function setupSong(){
     songFilter = audio.createBiquadFilter();
     songFilter.type = "lowpass";
     songFilter.frequency.value =20000;
+    songFilter.Q.value=5;
     songGain = audio.createGain();
     songGain.gain.value =1;
     songSource.connect(bass);
@@ -149,19 +153,27 @@ hands.onResults(function(results){
             }
 
             let mix= document.getElementById("mix-game");
-            if (!clickedButton && mix.style.display !== "none" && song.src){
-                if (song.paused){
-                    song.play();
-                    document.getElementById("mix-status").textContent= "playing";
-                } else{
-                    song.pause();
-                    document.getElementById("mix-status").textContent= "Paused";
-                }
+            if (!clickedButton &&  mix.style.display !== "none" && song.src){
+                pinchStart = performance.now();
             }
         }
 
         if (pinchAmount > 0.45 && pinching){
             pinching = false;
+            if (pinchStart >0){
+                let held = performance.now() - pinchStart;
+                if (held<300){
+                    if (song.paused){
+                        song.play();
+                        document.getElementById("mix-status").textContent = "Playing";
+                    }else{
+                        song.pause();
+                        document.getElementById("mix-status").textContent ="Paused";
+                    }
+                }
+                targetRate =1;
+                pinchStart = 0;
+            }
             stopnote();
             document.getElementById("sound-visual").style.transform = "scale(1)";
             let visual = document.getElementById("sound-visual");
@@ -182,13 +194,21 @@ hands.onResults(function(results){
             if (volume<0) volume=0;
             if (volume>1) volume=1;
             songGain.gain.setTargetAtTime(volume, audio.currentTime, 0.1);
-            let up=1-palm.y;
-            let bassAmount= -10+ up*25;
-            bass.gain.setTargetAtTime(bassAmount, audio.currentTime, 0.1);
+            let up =1-palm.y;
+            if ( up<0) up=0;
+            if (up>1) up = 1;
+            let cutoff = 200 * Math.pow(100, up);
+            songFilter.frequency.setTargetAtTime(cutoff, audio.currentTime, 0.1);
             let mixVisual= document.getElementById("mix-visual");
+            mixVisual.style.filter = "brightness(" + (0.5 + up)+ ")";
             mixVisual.style.transform="scale(" + (0.7 + volume*0.6) + ")";
             if (!song.paused){
-                document.getElementById("mix-status").textContent = "Volume "+ Math.round(volume*100) + "%  Bass " + Math.round(bassAmount);
+                document.getElementById("mix-status").textContent = "Volume "+ Math.round(volume*100) + "%  Filter " + Math.round(up*100) + "%";
+            }
+
+            if (pinchStart > 0 &&!song.paused && performance.now() - pinchStart>300){
+                targetRate=0.4;
+                document.getElementById("mix-status").textContent = "Slow-mo";
             }
         }
         if (pinching && oscillator && audio){
@@ -222,6 +242,8 @@ hands.onResults(function(results){
             pinching=false;
             stopnote();
         }
+        targetRate =1;
+        pinchStart =0;
     }
 });
 
@@ -297,3 +319,12 @@ function drawTrail(){
     requestAnimationFrame(drawTrail);
 }
 drawTrail();
+
+function updateSpeed(){
+    let diff = targetRate -song.playbackRate;
+    if (Math.abs(diff) >0.001){
+        song.playbackRate += diff *0.08;
+    }
+    requestAnimationFrame(updateSpeed);
+}
+updateSpeed();
