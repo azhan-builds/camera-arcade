@@ -183,11 +183,11 @@ hands.onResults(function(results){
                 pinchStart = 0;
             }
             stopnote();
-            document.getElementById("sound-visual").style.transform = "scale(1)";
             let visual = document.getElementById("sound-visual");
-            visual.style.boxShadow = "0 0 20px rgba(120, 200, 255, 0.3)";
-            visual.style.background = "rgba(120, 200, 255, 0.25)";
-            visual.style.filter = "brightness(1)";
+            visual.style.transform ="";
+            visual.style.boxShadow = "";
+            visual.style.background= "";
+            visual.style.filter = "";            
         }
 
         let mixScreen = document.getElementById("mix-game");
@@ -238,7 +238,7 @@ hands.onResults(function(results){
             let hue = 190 - amount * 100;
             trailHue=hue;
             visual.style.transform = "scale(" + size + ")";
-            visual.style.boxShadow = "0 0 " + glow + "px hsl(" + hue + ", 100%, 65%";
+            visual.style.boxShadow = "0 0 " + glow + "px hsl(" + hue + ", 100%, 65%)";
             visual.style.background = "hsla("+ hue + ", 100%, 65%, 0.25)";
             visual.style.filter = "brightness("+ (0.6 + side * 0.8) + ")";
         }
@@ -357,3 +357,17 @@ function pulse(){
     requestAnimationFrame(pulse);
 }
 pulse();
+
+
+document.addEventListener("click", function(){
+    if (!audio){
+        audio= new AudioContext();
+    }
+    audio.resume();
+});
+document.addEventListener("keydown", function(){
+    if (!audio){
+        audio = new AudioContext();
+    }
+    audio.resume();
+});
