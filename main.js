@@ -34,6 +34,10 @@ let songSource;
 let bass;
 let songFilter;
 let songGain;
+let analyser;
+let beatData;
+let beat =0;
+let mixVolume =1;
 
 function setupSong(){
     if (!audio){
@@ -57,7 +61,11 @@ function setupSong(){
     songSource.connect(bass);
     bass.connect(songFilter);
     songFilter.connect(songGain);
-    songGain.connect(audio.destination);
+    analyser= audio.createAnalyser();
+    analyser.fftSize =256;
+    beatData = new Uint8Array(analyser.frequencyBinCount);
+    songGain.connect(analyser);
+    analyser.connect(audio.destination);
 }
 
 let camera = document.getElementById("camera");
@@ -201,7 +209,7 @@ hands.onResults(function(results){
             songFilter.frequency.setTargetAtTime(cutoff, audio.currentTime, 0.1);
             let mixVisual= document.getElementById("mix-visual");
             mixVisual.style.filter = "brightness(" + (0.5 + up)+ ")";
-            mixVisual.style.transform="scale(" + (0.7 + volume*0.6) + ")";
+            mixVolume = volume;
             if (!song.paused){
                 document.getElementById("mix-status").textContent = "Volume "+ Math.round(volume*100) + "%  Filter " + Math.round(up*100) + "%";
             }
@@ -309,10 +317,10 @@ function drawTrail(){
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
-        ctx.lineWidth= 14*b.life;
+        ctx.lineWidth= (14+ beat*12) *b.life;
         ctx.lineCap= "round";
         ctx.strokeStyle = "hsla("+ trailHue+ ", 100%, 65%, "+ b.life + ")";
-        ctx.shadowBlur= 20;
+        ctx.shadowBlur= 20+ beat * 40;
         ctx.shadowColor= "hsl(" +trailHue + ", 100%, 65%)";
         ctx.stroke();
     }
@@ -328,3 +336,24 @@ function updateSpeed(){
     requestAnimationFrame(updateSpeed);
 }
 updateSpeed();
+
+
+function pulse(){
+    if (analyser && !song.paused){
+        analyser.getByteFrequencyData(beatData);
+        let bassTotal= 0;
+        for (let i=0; i<4; i++){
+            bassTotal += beatData[i];
+        }
+        let bassLevel = bassTotal/4/255;
+        beat = (bassLevel- 0.5)*2;
+        if (beat<0) beat=0;
+    }else{
+        beat = beat*0.9;
+    }
+    let mixVisual = document.getElementById("mix-visual");
+    mixVisual.style.transform = "scale(" + (0.7 + mixVolume*0.6 + beat*0.4) + ")";
+    mixVisual.style.boxShadow ="0 0 " + (20+ beat*80) + "px hsl(190, 100%, 65%)";
+    requestAnimationFrame(pulse);
+}
+pulse();
