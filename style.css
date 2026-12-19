@@ -159,9 +159,126 @@ button.hovered{
     to{opacity:1; transform:none;}
 }
 
+#rail-game{
+    background-color:#f2e8d5;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3'/></filter><rect width='200' height='200' filter='url(%23n)' opacity='0.09'/></svg>");
+    color:#2b2620;
+    padding-top:0;
+    font-family: Caveat, cursive;
+}
+
 #rail-map{
-    display:block;
-    margin: 10px auto;
-    background: rgba(0,0,0,0.5);
-    border-radius:15px;
+    position:absolute;
+    top:0;
+    left: 0;
+}
+
+#rail-top{
+    position: absolute;
+    top:24px;
+    left:40px;
+    text-align:left;
+    max-width: 300px;
+}
+#rail-top h1{
+    font-family: Caveat, cursive;
+    font-size:68px;
+    margin:0;
+    transform: rotate(-3deg);
+}
+#rail-status{
+    font-size: 24px;
+    margin: 6px 0 14px 0;
+}
+.rail-note{
+    font-size:20px;
+    line-height: 1.2;
+    opacity: 0.75;
+}
+
+#rail-card{
+    position:absolute;
+    top: 30px;
+    right:40px;
+    text-align: left;
+    background: #fffaf0;
+    border:2px dashed #2b2620;
+    border-radius:8px;
+    padding: 10px 22px;
+    min-width: 210px;
+    transform: rotate(2deg);
+    box-shadow: 4px 4px 0 rgba(43, 38, 32, 0.15);
+}
+#rail-card p{
+    margin:2px 0;
+    font-size: 20px;
+}
+.ticket-head{
+    letter-spacing: 3px;
+    opacity:0.6;
+    font-size:16px !important;
+    border-bottom: 1px dashed #2b2620;
+    padding-bottom: 4px;
+}
+#rail-clock{
+    font-size:36px !important;
+    font-weight: bold;
+}
+
+#band-buttons{
+    position:absolute;
+    right: 50px;
+    top: 270px;
+    display:flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 50px;
+}
+
+#rail-game button{
+    font-family: Caveat, cursive;
+    font-size: 26px;
+    background:#fffaf0;
+    color:#2b2620;
+    border:2px solid #2b2620;
+    border-radius: 6px 14px 8px 12px;
+    padding: 4px 20px;
+    box-shadow: 3px 3px 0 #2b2620;
+}
+.inst:nth-child(1){ transform:rotate(-2deg); }
+.inst:nth-child(2){ transform: rotate(1.5deg); }
+.inst:nth-child(3){ transform:rotate(-1deg); }
+.inst:nth-child(4){ transform: rotate(2deg); }
+.inst:nth-child(5){ transform:rotate(-1.5deg); }
+.dot{
+    display:inline-block;
+    width:14px;
+    height: 14px;
+    border-radius: 50%;
+    border:2px solid #2b2620;
+    margin-right: 8px;
+    vertical-align: middle;
+}
+#rail-game button.muted{
+    opacity: 0.4;
+    text-decoration: line-through;
+    box-shadow: none;
+}
+
+#rail-back-button{
+    position: absolute;
+    bottom:30px;
+    left: 40px;
+}
+#rail-credit{
+    position:absolute;
+    bottom: 16px;
+    right:40px;
+    margin: 0;
+    font-size: 16px;
+    opacity: 0.6;
+}
+
+#cursor{
+    mix-blend-mode: difference;
 }

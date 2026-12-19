@@ -2,6 +2,8 @@
 <html>
     <head>
         <title>camera-arcade</title>
+        <meta charset="utf-8">
+        <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="style.css">
         <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"></script>
     </head>
@@ -50,12 +52,29 @@
         </div>
 
         <div id="rail-game" style="display:none">
-            <h1>RAIL</h1>
-            <p id="rail-status">loading trains...</p>
-            <p class="hint">the line plays every train it touches. north = high, fast = loud. hand up/down = speed. pinch and hold to grab the line and strum</p>
             <canvas id="rail-map"></canvas>
-            <button id="rail-back-button">Back</button>
-            <p class="hint">live train data from Digitraffic / Fintraffic, CC BY 4.0</p>
+            <div id="rail-top">
+                <h1>Rail Band</h1>
+                <p id="rail-status">loading trains...</p>
+                <p class="rail-note">every rail line is an instrument and every train is a musician. busier line = more notes.</p>
+                <p class="rail-note">hand up/down = tempo<br>pinch an instrument = mute it<br>pinch + hold on the map = scratch</p>
+            </div>
+            <div id="rail-card">
+                <p class="ticket-head">LIVE TICKET · FINLAND</p>
+                <p id="rail-clock">--:--</p>
+                <p id="rail-moving">0 trains moving</p>
+                <p id="rail-fastest">fastest: -</p>
+                <p id="rail-tempo">tempo: 100 bpm</p>
+            </div>
+            <div id="band-buttons">
+                <button class="inst" id="inst-bass"><span class="dot" style="background:#d64550"></span>bass</button>
+                <button class="inst" id="inst-drums"><span class="dot" style="background:#3f8f5f"></span>drums</button>
+                <button class="inst" id="inst-keys"><span class="dot" style="background:#3b78c2"></span>keys</button>
+                <button class="inst" id="inst-pads"><span class="dot" style="background:#8a63b8"></span>pads</button>
+                <button class="inst" id="inst-bells"><span class="dot" style="background:#e09a2b"></span>bells</button>
+            </div>
+            <button id="rail-back-button">back</button>
+            <p id="rail-credit">live train data from Digitraffic / Fintraffic, CC BY 4.0</p>
         </div>
         
         <canvas id="trail"></canvas>
