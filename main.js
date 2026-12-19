@@ -186,7 +186,10 @@ function setupSong(){
 let camera = document.getElementById("camera");
 navigator.mediaDevices.getUserMedia({video:true})
 .then(function(stream){camera.srcObject=stream;})
-.catch(function(error){console.log("Camera error: ", error);})
+.catch(function(error){
+    console.log("Camera error: ", error);
+    document.getElementById("home-hint").textContent ="no camera :( allow it in the address bar and reload";
+})
 
 let hands = new Hands({
     locateFile: function(file){
@@ -202,6 +205,7 @@ hands.setOptions({
     minTrackingConfidence:0.7
 });
 let pinching = false;
+let handReady =false;
 
 function startNote(){
     if (!audio || oscillator){
@@ -236,6 +240,10 @@ function stopnote(){
     }
 }
 hands.onResults(function(results){
+    if (!handReady){
+        handReady = true;
+        document.getElementById("home-hint").textContent = "click anywhere once to turn on sound, then use your hand";
+    }
     if (results.multiHandLandmarks && results.multiHandLandmarks.length>0){
         let hand= results.multiHandLandmarks[0];
         let finger = hand[8];
