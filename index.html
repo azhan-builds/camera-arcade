@@ -19,15 +19,20 @@
                 <p>Remix any song with your hands</p>
                 <button id="mix-button">Play</button>
             </div>
+            <div class="game-card">
+            <h2>Rail</h2>
+            <p>Strum the live trains of Finland</p>
+            <button id="rail-button">Play</button>
+            </div>
             <p class="hint">click anywhere once to turn on sound, then use your hand</p>
 
-            
+
         </div>
 
         <div id="aura-game" style="display:none">
             <h1>AURAAA</h1>
             <p>Create mode</p>
-            <p class="hint">quick pinch = play/pause   hold pinch = slow-mo   open/close hand = volume   up/down = filter</p>
+            <p class="hint">pinch and hold to play, move up and down to change the note</p>
             <div id="sound-visual"></div>
             <p id="note-name">Ready</p>
             <button id="sound-button">Enable sound</button>
@@ -43,6 +48,16 @@
             <button id="import-button">Import song</button>
             <button id="mix-back-button">Back</button>
         </div>
+
+        <div id="rail-game" style="display:none">
+            <h1>RAIL</h1>
+            <p id="rail-status">loading trains...</p>
+            <p class="hint">the line plays every train it touches. north = high, fast = loud. hand up/down = speed. pinch and hold to grab the line and strum</p>
+            <canvas id="rail-map"></canvas>
+            <button id="rail-back-button">Back</button>
+            <p class="hint">live train data from Digitraffic / Fintraffic, CC BY 4.0</p>
+        </div>
+        
         <canvas id="trail"></canvas>
         <div id="cursor"></div>
         <script src="main.js"></script>

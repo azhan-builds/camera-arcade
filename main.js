@@ -26,6 +26,17 @@ function sizeTrail(){
 sizeTrail();
 window.addEventListener("resize", sizeTrail);
 
+let trains = [];
+let railMap = document.getElementById("rail-map");
+let railCtx = railMap.getContext("2d");
+railMap.height = window.innerHeight*0.6;
+railMap.width = railMap.height*0.52;
+let sweepX = 0;
+let lastSweepX =0;
+let sweepSpeed= 1;
+let railGrab = false;
+let lastPluck = 0;
+
 let song= new Audio();
 song.preservesPitch = false;
 let targetRate= 1;
@@ -129,6 +140,15 @@ hands.onResults(function(results){
         document.getElementById("cursor").style.left = x+"px";
         document.getElementById("cursor").style.top = y+"px";
         points.push({x:x, y:y, life:1});
+        let hoverButtons = document.querySelectorAll("button");
+        hoverButtons.forEach(function(button){
+            let b= button.getBoundingClientRect();
+            if (x>= b.left-40 && x <= b.right+40 && y >= b.top -40 && y<= b.bottom+40 && b.width>0){
+                button.classList.add("hovered");
+            }else{
+                button.classList.remove("hovered");
+            }
+        });
         let thumb = hand[4];
         let index= hand[8];
         let distance = Math.hypot(thumb.x-index.x, thumb.y-index.y);
@@ -145,6 +165,8 @@ hands.onResults(function(results){
 
         if (pinchAmount < 0.3 && othersOpen>0.6 && !pinching){
             pinching = true;
+            popRing(x, y);
+            document.getElementById("cursor").classList.add("pinched");
             let clickedButton= false;
             let buttons = document.querySelectorAll("button");
             buttons.forEach(function(button){
@@ -164,10 +186,17 @@ hands.onResults(function(results){
             if (!clickedButton &&  mix.style.display !== "none" && song.src){
                 pinchStart = performance.now();
             }
+
+            let rail = document.getElementById("rail-game");
+            if (!clickedButton && rail.style.display !== "none"){
+                railGrab = true;
+            }
         }
 
         if (pinchAmount > 0.45 && pinching){
             pinching = false;
+            railGrab = false;
+        document.getElementById("cursor").classList.remove("pinched");
             if (pinchStart >0){
                 let held = performance.now() - pinchStart;
                 if (held<300){
@@ -219,6 +248,22 @@ hands.onResults(function(results){
                 document.getElementById("mix-status").textContent = "Slow-mo";
             }
         }
+
+                let railScreen = document.getElementById("rail-game");
+        if (railScreen.style.display !== "none"){
+            if (railGrab){
+                let box = railMap.getBoundingClientRect();
+                let gx = x - box.left;
+                if (gx<0) gx = 0;
+                if (gx> railMap.width) gx=railMap.width;
+                sweepX = gx;
+            }else{
+                let up = 1-palm.y;
+                if (up<0) up=0;
+                if (up >1) up = 1;
+                sweepSpeed = 0.3 + up*3;
+            }
+        }
         if (pinching && oscillator && audio){
             let height = 1-finger.y;
             let noteIndex = Math.floor(height*notes.length);
@@ -252,6 +297,8 @@ hands.onResults(function(results){
         }
         targetRate =1;
         pinchStart =0;
+                document.getElementById("cursor").classList.remove("pinched");
+                railGrab= false;
     }
 });
 
@@ -370,4 +417,143 @@ document.addEventListener("keydown", function(){
         audio = new AudioContext();
     }
     audio.resume();
+});
+
+
+function popRing(x, y){
+    let ring= document.createElement("div");
+    ring.className = "ring";
+    ring.style.left = x+"px";
+    ring.style.top =y + "px";
+    document.body.appendChild(ring);
+    setTimeout(function(){
+        ring.remove();
+    }, 400);
+}
+
+function loadTrains(){
+    fetch("https://rata.digitraffic.fi/api/v1/train-locations/latest/")
+    .then(function(response){return response.json();})
+    .then(function(data){
+        trains = data;
+        document.getElementById("rail-status").textContent = trains.length + " trains running in Finland right now";
+    })
+    .catch(function(error){
+        console.log("Train error: ", error);
+        document.getElementById("rail-status").textContent ="couldn't load the trains";
+    });
+}
+
+setInterval(function(){
+    if (document.getElementById("rail-game").style.display !== "none"){
+        loadTrains();
+    }
+}, 10000);
+
+function trainSpot(train){
+    let lon= train.location.coordinates[0];
+    let lat = train.location.coordinates[1];
+    let mx = (lon - 19.5)/12.1 * railMap.width;
+    let my =(70.1 - lat)/10.4*railMap.height;
+    return {x: mx, y: my};
+}
+
+function pluck(train){
+    if (!audio){
+        return;
+    }
+    let lat = train.location.coordinates[1];
+    let noteIndex = Math.floor((lat-60)/9 * notes.length);
+    if (noteIndex<0) noteIndex = 0;
+    if (noteIndex > notes.length-1) noteIndex= notes.length-1;
+    let loud = 0.05 + train.speed/200*0.15;
+
+    let o = audio.createOscillator();
+    let o2 = audio.createOscillator();
+    let g= audio.createGain();
+    o.type = "triangle";
+    o2.type ="sine";
+    o.frequency.value = notes[noteIndex].freq;
+    o2.frequency.value = notes[noteIndex].freq*2;
+    g.gain.setValueAtTime(loud, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 1.2);
+    o.connect(g);
+    o2.connect(g);
+    g.connect(audio.destination);
+    o.start();
+    o2.start();
+    o.stop(audio.currentTime + 1.2);
+    o2.stop(audio.currentTime+1.2);
+    train.flash = 1;
+}
+
+function drawRail(){
+    if (document.getElementById("rail-game").style.display !== "none"){
+        let wrapped = false;
+        if (!railGrab){
+            sweepX += sweepSpeed;
+            if (sweepX > railMap.width){
+                sweepX = 0;
+                wrapped = true;
+            }
+        }
+        let a = Math.min(lastSweepX, sweepX);
+        let b= Math.max(lastSweepX, sweepX);
+
+        railCtx.clearRect(0, 0, railMap.width, railMap.height);
+        for (let i=0; i<trains.length; i++){
+            let t = trains[i];
+            let spot= trainSpot(t);
+            if (!wrapped && spot.x>=a && spot.x < b && performance.now() - lastPluck > 70){
+                pluck(t);
+                lastPluck = performance.now();
+            }
+            if (!t.flash) t.flash = 0;
+            t.flash = t.flash*0.92;
+
+            let size = 3 + t.speed/40 + t.flash*8;
+            railCtx.beginPath();
+            railCtx.arc(spot.x, spot.y, size, 0, Math.PI*2);
+            if (t.flash > 0.05){
+                railCtx.fillStyle = "white";
+                railCtx.shadowBlur= 25;
+            }else if (t.speed>0){
+                railCtx.fillStyle = "hsl(" + (190 - t.speed*0.7) + ", 100%, 65%)";
+                railCtx.shadowBlur = 12;
+            }else{
+                railCtx.fillStyle ="rgba(255, 255, 255, 0.3)";
+                railCtx.shadowBlur= 0;
+            }
+            railCtx.shadowColor = railCtx.fillStyle;
+            railCtx.fill();
+        }
+
+        railCtx.beginPath();
+        railCtx.moveTo(sweepX, 0);
+        railCtx.lineTo(sweepX, railMap.height);
+        if (railGrab){
+            railCtx.strokeStyle = "white";
+            railCtx.lineWidth = 4;
+        }else{
+            railCtx.strokeStyle ="hsla(190, 100%, 65%, 0.7)";
+            railCtx.lineWidth= 2;
+        }
+        railCtx.shadowBlur = 20;
+        railCtx.shadowColor = "hsl(190, 100%, 65%)";
+        railCtx.stroke();
+        lastSweepX = sweepX;
+    }
+    requestAnimationFrame(drawRail);
+}
+drawRail();
+
+document.getElementById("rail-button").addEventListener("click", function(){
+    document.getElementById("home").style.display = "none";
+    document.getElementById("rail-game").style.display ="block";
+    loadTrains();
+});
+
+document.getElementById("rail-back-button").addEventListener("click", function(){
+    document.getElementById("rail-game").style.display = "none";
+    document.getElementById("home").style.display= "flex";
 });
